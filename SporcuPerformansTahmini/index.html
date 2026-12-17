@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sporcu Performans Tahmini</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem 1rem; }
+    .container { max-width: 960px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 2rem; }
+    header h1 { font-size: 2rem; font-weight: 700; color: var(--accent); margin-bottom: 0.4rem; }
+    header p { color: var(--muted); font-size: 0.95rem; }
+    .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.5rem; align-items: start; }
+    @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+    .card h2 { font-size: 1.15rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+    @media (max-width: 500px) { .form-grid { grid-template-columns: 1fr; } }
+    .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 0.3rem; }
+    .field input {
+      width: 100%; padding: 0.55rem 0.75rem; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+      font-size: 0.95rem; outline: none; transition: border-color 0.2s;
+    }
+    .field input:focus { border-color: var(--accent); }
+    .sports-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-bottom: 1.1rem; }
+    @media (max-width: 500px) { .sports-tabs { grid-template-columns: repeat(2, 1fr); } }
+    .sport-btn {
+      margin-top: 0; padding: 0.55rem 0.4rem; border-radius: 8px; font-size: 0.88rem;
+      background: #0f172a; color: var(--muted); border: 1px solid var(--border); font-weight: 600;
+    }
+    .sport-btn:hover { background: #162032; color: var(--text); }
+    .sport-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    button {
+      width: 100%; margin-top: 1.25rem; padding: 0.85rem; border: none; border-radius: 10px;
+      background: var(--accent); color: #0f172a; font-weight: 700; font-size: 1rem;
+      cursor: pointer; transition: background 0.2s, transform 0.1s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: scale(0.99); }
+    .result-box { text-align: center; padding: 1rem 0; }
+    .score { font-size: 3.4rem; font-weight: 800; color: var(--accent); line-height: 1.1; }
+    .score-label { color: var(--muted); font-size: 0.9rem; margin-bottom: 0.8rem; }
+    .badge {
+      display: inline-block; padding: 0.35rem 0.9rem; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 700; margin-bottom: 1.2rem;
+    }
+    .bar-bg { width: 100%; height: 12px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-bottom: 1.4rem; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.5s ease, background 0.3s; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; text-align: left; }
+    .metric-item { background: #0f172a; padding: 0.75rem; border-radius: 10px; border: 1px solid var(--border); }
+    .metric-item span { display: block; font-size: 0.78rem; color: var(--muted); }
+    .metric-item strong { font-size: 1.1rem; color: var(--text); }
+    .error { color: var(--danger); font-size: 0.9rem; margin-top: 0.75rem; text-align: center; display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Sporcu Performans Tahmini</h1>
+      <p>19. Proje — MUSTAFA YUSUF DENİZLİ (363425026) | Antrenman &amp; Fiziksel Ölçüm Tabanlı ML Modeli</p>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Spor Dalı &amp; Sporcu Verileri</h2>
+        <div class="sports-tabs" id="sportsTabs">
+          <button type="button" class="sport-btn active" data-sport="futbol">⚽ Futbol</button>
+          <button type="button" class="sport-btn" data-sport="basketbol">🏀 Basketbol</button>
+          <button type="button" class="sport-btn" data-sport="yuzme">🏊 Yüzme</button>
+          <button type="button" class="sport-btn" data-sport="atletizm">🏃 Atletizm</button>
+        </div>
+        <form id="predictForm">
+          <div class="form-grid">
+            <div class="field">
+              <label for="yas">Yaş (15-50)</label>
+              <input type="number" id="yas" step="1" min="15" max="50" value="24" required />
+            </div>
+            <div class="field">
+              <label for="boy_cm">Boy (cm)</label>
+              <input type="number" id="boy_cm" step="0.1" min="140" max="230" value="182" required />
+            </div>
+            <div class="field">
+              <label for="kilo_kg">Kilo (kg)</label>
+              <input type="number" id="kilo_kg" step="0.1" min="40" max="150" value="76" required />
+            </div>
+            <div class="field">
+              <label for="vo2_max">VO2 Max (ml/kg/dk)</label>
+              <input type="number" id="vo2_max" step="0.1" min="30" max="90" value="60.5" required />
+            </div>
+            <div class="field">
+              <label for="haftalik_antrenman_saati">Haftalık Antrenman (saat)</label>
+              <input type="number" id="haftalik_antrenman_saati" step="0.5" min="0" max="45" value="16" required />
+            </div>
+            <div class="field">
+              <label for="antrenman_yogunlugu">Antrenman Yoğunluğu (1-10)</label>
+              <input type="number" id="antrenman_yogunlugu" step="0.1" min="1" max="10" value="8.2" required />
+            </div>
+            <div class="field">
+              <label for="dinlenme_nabzi">Dinlenme Nabzı (bpm)</label>
+              <input type="number" id="dinlenme_nabzi" step="1" min="35" max="100" value="52" required />
+            </div>
+            <div class="field">
+              <label for="uyku_saati">Günlük Uyku (saat)</label>
+              <input type="number" id="uyku_saati" step="0.1" min="3" max="12" value="8.0" required />
+            </div>
+            <div class="field">
+              <label for="gecmis_musabaka_puani">Geçmiş Müsabaka Puanı (0-100)</label>
+              <input type="number" id="gecmis_musabaka_puani" step="0.1" min="0" max="100" value="78.5" required />
+            </div>
+            <div class="field">
+              <label for="sakatlik_gun_sayisi">Sakatlık Gün Sayısı (Son 6 Ay)</label>
+              <input type="number" id="sakatlik_gun_sayisi" step="1" min="0" max="180" value="2" required />
+            </div>
+          </div>
+          <button type="submit">Performansı Tahmin Et</button>
+          <div id="errorMsg" class="error"></div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Tahmin Sonucu (<span id="selectedSportLabel">Futbol</span>)</h2>
+        <div class="result-box">
+          <div class="score-label">Tahmini Performans Skoru (0 - 100)</div>
+          <div id="scoreVal" class="score">--</div>
+          <div id="tierBadge" class="badge" style="background:#334155;color:#cbd5e1;">Bekleniyor</div>
+          <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
+          <div class="metrics">
+            <div class="metric-item">
+              <span>Vücut Kitle İndeksi (BMI)</span>
+              <strong id="bmiVal">--</strong>
+            </div>
+            <div class="metric-item">
+              <span>Antrenman Verim Oranı</span>
+              <strong id="effVal">--</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('predictForm');
+    const scoreVal = document.getElementById('scoreVal');
+    const tierBadge = document.getElementById('tierBadge');
+    const barFill = document.getElementById('barFill');
+    const bmiVal = document.getElementById('bmiVal');
+    const effVal = document.getElementById('effVal');
+    const errorMsg = document.getElementById('errorMsg');
+    const selectedSportLabel = document.getElementById('selectedSportLabel');
+
+    const sportPresets = {
+      futbol: { label: 'Futbol', yas: 24, boy_cm: 181, kilo_kg: 76, vo2_max: 62.0, haftalik_antrenman_saati: 16, antrenman_yogunlugu: 8.2, dinlenme_nabzi: 52, uyku_saati: 8.0, gecmis_musabaka_puani: 78.5, sakatlik_gun_sayisi: 2 },
+      basketbol: { label: 'Basketbol', yas: 25, boy_cm: 196, kilo_kg: 92, vo2_max: 58.5, haftalik_antrenman_saati: 18, antrenman_yogunlugu: 8.5, dinlenme_nabzi: 54, uyku_saati: 8.2, gecmis_musabaka_puani: 81.0, sakatlik_gun_sayisi: 3 },
+      yuzme: { label: 'Yüzme', yas: 21, boy_cm: 185, kilo_kg: 78, vo2_max: 65.0, haftalik_antrenman_saati: 22, antrenman_yogunlugu: 8.8, dinlenme_nabzi: 47, uyku_saati: 8.5, gecmis_musabaka_puani: 84.0, sakatlik_gun_sayisi: 1 },
+      atletizm: { label: 'Atletizm', yas: 23, boy_cm: 178, kilo_kg: 68, vo2_max: 67.5, haftalik_antrenman_saati: 19, antrenman_yogunlugu: 9.0, dinlenme_nabzi: 45, uyku_saati: 8.4, gecmis_musabaka_puani: 82.5, sakatlik_gun_sayisi: 2 }
+    };
+
+    document.querySelectorAll('.sport-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sport-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const preset = sportPresets[btn.dataset.sport];
+        selectedSportLabel.textContent = preset.label;
+        Object.keys(preset).forEach(k => {
+          const el = document.getElementById(k);
+          if (el) el.value = preset[k];
+        });
+        runPrediction();
+      });
+    });
+
+    async function runPrediction() {
+      errorMsg.style.display = 'none';
+      const payload = {
+        yas: parseFloat(document.getElementById('yas').value),
+        boy_cm: parseFloat(document.getElementById('boy_cm').value),
+        kilo_kg: parseFloat(document.getElementById('kilo_kg').value),
+        vo2_max: parseFloat(document.getElementById('vo2_max').value),
+        haftalik_antrenman_saati: parseFloat(document.getElementById('haftalik_antrenman_saati').value),
+        antrenman_yogunlugu: parseFloat(document.getElementById('antrenman_yogunlugu').value),
+        dinlenme_nabzi: parseFloat(document.getElementById('dinlenme_nabzi').value),
+        uyku_saati: parseFloat(document.getElementById('uyku_saati').value),
+        gecmis_musabaka_puani: parseFloat(document.getElementById('gecmis_musabaka_puani').value),
+        sakatlik_gun_sayisi: parseFloat(document.getElementById('sakatlik_gun_sayisi').value)
+      };
+
+      try {
+        const res = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('API hatası: ' + res.status);
+        const data = await res.json();
+        const s = data.tahmini_performans_skoru;
+
+        scoreVal.textContent = s.toFixed(2);
+        barFill.style.width = Math.min(100, Math.max(0, s)) + '%';
+
+        if (s >= 85) {
+          tierBadge.textContent = 'Elit Performans';
+          tierBadge.style.background = 'rgba(34, 197, 94, 0.2)';
+          tierBadge.style.color = '#4ade80';
+          barFill.style.background = '#22c55e';
+        } else if (s >= 70) {
+          tierBadge.textContent = 'Yüksek Performans';
+          tierBadge.style.background = 'rgba(56, 189, 248, 0.2)';
+          tierBadge.style.color = '#38bdf8';
+          barFill.style.background = '#38bdf8';
+        } else if (s >= 50) {
+          tierBadge.textContent = 'Orta Seviye';
+          tierBadge.style.background = 'rgba(245, 158, 11, 0.2)';
+          tierBadge.style.color = '#fbbf24';
+          barFill.style.background = '#f59e0b';
+        } else {
+          tierBadge.textContent = 'Geliştirilmeli';
+          tierBadge.style.background = 'rgba(239, 68, 68, 0.2)';
+          tierBadge.style.color = '#f87171';
+          barFill.style.background = '#ef4444';
+        }
+
+        bmiVal.textContent = data.hesaplanan_ozellikler.bmi;
+        effVal.textContent = data.hesaplanan_ozellikler.antrenman_verim_orani;
+      } catch (err) {
+        errorMsg.textContent = err.message;
+        errorMsg.style.display = 'block';
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      runPrediction();
+    });
+
+    // Sayfa acildiginda varsayilan degerlerle ilk tahmini goster
+    runPrediction();
+  </script>
+</body>
+</html>
